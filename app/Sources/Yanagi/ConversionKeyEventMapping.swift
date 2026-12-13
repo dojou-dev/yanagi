@@ -14,11 +14,24 @@ enum ConversionKeyEventMapping {
         0x7E: .keyUp,
     ]
 
-    static func keyEvent(for event: NSEvent) -> Dojou_Ime_V1_KeyEvent? {
+    private static let conversionKeys: [UInt16: Dojou_Ime_V1_NamedKey] = [
+        0x61: .keyF6,
+        0x62: .keyF7,
+        0x64: .keyF8,
+        0x65: .keyF9,
+        0x6D: .keyF10,
+    ]
+
+    static func keyEvent(for event: NSEvent, hasPreedit: Bool) -> Dojou_Ime_V1_KeyEvent? {
         let flags = event.modifierFlags
         guard flags.intersection([.command, .option]).isEmpty else { return nil }
 
         var key = Dojou_Ime_V1_KeyEvent()
+        if let named = conversionKeys[event.keyCode] {
+            guard hasPreedit, flags.intersection([.shift, .control]).isEmpty else { return nil }
+            key.namedKey = named
+            return key
+        }
         if flags.contains(.shift) { key.modifiers.append(.shift) }
         if flags.contains(.control) {
             guard !flags.contains(.shift),

@@ -80,7 +80,7 @@ final class YanagiInputController: IMKInputController {
     override func handle(_ event: NSEvent!, client sender: Any!) -> Bool {
         guard let event, event.type == .keyDown else { return false }
         guard let client = sender as? IMKTextInput else { return false }
-        guard let key = ConversionKeyEventMapping.keyEvent(for: event) else { return false }
+        guard let key = ConversionKeyEventMapping.keyEvent(for: event, hasPreedit: display.hasPreedit) else { return false }
         guard let sessionID else {
             connectIfNeeded()
             return false
