@@ -9,13 +9,14 @@ Conversion uses dojou’s Common Conversion API. The settings window shows the p
 ## Typing and conversion
 
 - Choose candidates while keeping keyboard focus in the app you are typing in. You can adjust the candidate font size in settings.
+- During composition, use `F6` for hiragana, `F7` for full-width katakana, `F8` for half-width katakana, `F9` for full-width alphanumerics, and `F10` for half-width alphanumerics. Behavior depends on the conversion engine and its settings.
 - Set `live_conversion = true` under `[engines.mozc]` in dojou’s `config.toml` and restart dojou to see converted text as you type without pressing Space. This setting is off by default.
 - Type `:` followed by an English keyword to search for emoji. Press Tab immediately after `:` to browse the full list, with recently used emoji first.
 
 ## Install
 
-1. Install dojou with `brew install --HEAD dojou-dev/tap/dojou`. For conversion with the default Mozc engine, follow the [Mozc Server setup instructions](https://github.com/dojou-dev/mozc-server-macos/blob/main/README.en.md) to install and start it separately. Run `brew services start dojou` as your login user.
-2. Use a Yanagi build that connects to `dojou.sock`. Until a compatible release is available, build from source as described below. Once released, install it with `brew install --cask dojou-dev/tap/yanagi`, or extract Yanagi.zip from [Releases](https://github.com/dojou-dev/yanagi/releases) into `~/Library/Input Methods/`.
+1. Install dojou with `brew install dojou-dev/tap/dojou`. For conversion with the default Mozc engine, follow the [Mozc Server setup instructions](https://github.com/dojou-dev/mozc-server-macos/blob/main/README.en.md) to install and start it separately. Run `brew services start dojou` as your login user.
+2. Install Yanagi with `brew install --cask dojou-dev/tap/yanagi`, or extract Yanagi.zip from [Releases](https://github.com/dojou-dev/yanagi/releases) into `~/Library/Input Methods/`.
 3. Run `open "$HOME/Library/Input Methods/Yanagi.app"` as the logged-in user to register the input source. If quarantine blocks the ad-hoc signed app, verify the download against SHA256SUMS from the release, run `xattr -dr com.apple.quarantine "$HOME/Library/Input Methods/Yanagi.app"`, then open it again. Substitute the actual path if you customized the destination.
 4. Log out and back in, then select “Hiragana (Yanagi)” in the input menu.
 

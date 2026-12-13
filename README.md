@@ -9,13 +9,14 @@ Yanagi は Apple Silicon Mac（macOS 15 以降）向けの日本語入力アプ�
 ## 入力と変換
 
 - 入力中のアプリで文章を編集しながら変換候補を選べます。候補の文字サイズは設定で変更できます。
+- 未確定の文字列を変換するには、`F6`（ひらがな）、`F7`（全角カタカナ）、`F8`（半角カタカナ）、`F9`（全角英数字）、`F10`（半角英数字）を使います。動作は変換エンジンの設定によって異なります。
 - dojou の `config.toml` で `[engines.mozc]` の `live_conversion` を `true` にして dojou を再起動すると、Space を押さなくても入力中に変換結果が表示されます。既定はオフです。
 - `:` に続けて英語のキーワードを入力すると、絵文字を検索できます。`:` の直後に Tab を押すと絵文字の一覧が開き、最近使った絵文字が先頭に並びます。
 
 ## インストール
 
-1. `brew install --HEAD dojou-dev/tap/dojou` で dojou をインストールします。既定の Mozc で変換する場合は、[Mozc Server の手順](https://github.com/dojou-dev/mozc-server-macos#readme) に従って別途起動します。ログインユーザーで `brew services start dojou` を実行します。
-2. `dojou.sock` 対応版の Yanagi を使います。対応版が未配布の場合は下記の手順でソースからビルドしてください。対応版の配布後は `brew install --cask dojou-dev/tap/yanagi` を使うか、[Releases](https://github.com/dojou-dev/yanagi/releases) の Yanagi.zip を展開して Yanagi.app を `~/Library/Input Methods/` に配置します。
+1. `brew install dojou-dev/tap/dojou` で dojou をインストールします。既定の Mozc で変換する場合は、[Mozc Server の手順](https://github.com/dojou-dev/mozc-server-macos#readme) に従って別途起動します。ログインユーザーで `brew services start dojou` を実行します。
+2. `brew install --cask dojou-dev/tap/yanagi` を使うか、[Releases](https://github.com/dojou-dev/yanagi/releases) の Yanagi.zip を展開して Yanagi.app を `~/Library/Input Methods/` に配置します。
 3. ログイン中のユーザーで `open "$HOME/Library/Input Methods/Yanagi.app"` を実行して入力ソースを登録します。アドホック署名のため隔離属性で起動できない場合は、配布元と SHA256SUMS を確認し、`xattr -dr com.apple.quarantine "$HOME/Library/Input Methods/Yanagi.app"` を実行してから再度開きます。配置先を変更した場合はそのパスを指定してください。
 4. ログアウトして再ログインし、入力メニューで「Hiragana (Yanagi)」を選びます。
 
