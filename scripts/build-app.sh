@@ -79,6 +79,9 @@ rm -rf "$BUNDLE"
 mkdir -p "$BUNDLE/Contents/MacOS"
 cp "$ARM64_BINARY" "$BUNDLE/Contents/MacOS/Yanagi"
 cp "$APP_DIR/Resources/Info.plist" "$BUNDLE/Contents/Info.plist"
+if [[ -n "${YANAGI_VERSION:-}" ]]; then
+  plutil -replace CFBundleShortVersionString -string "$YANAGI_VERSION" "$BUNDLE/Contents/Info.plist"
+fi
 if [[ -n "${YANAGI_BUILD_NUMBER:-}" ]]; then
   plutil -replace CFBundleVersion -string "$YANAGI_BUILD_NUMBER" "$BUNDLE/Contents/Info.plist"
 fi

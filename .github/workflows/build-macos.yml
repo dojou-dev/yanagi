@@ -22,7 +22,15 @@ jobs:
           swift --version
           ./scripts/fetch-emoji-annotations.sh
       - name: Build frontend archive
-        run: ./scripts/build-release-zip.sh
+        run: |
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then
+            if [[ ! "$GITHUB_REF_NAME" =~ ^v(0|[1-9][0-9]*)(\.(0|[1-9][0-9]*)){2}$ ]]; then
+              echo "::error::Expected a release tag like v1.2.3, got $GITHUB_REF_NAME"
+              exit 1
+            fi
+            export YANAGI_VERSION="${GITHUB_REF_NAME#v}"
+          fi
+          ./scripts/build-release-zip.sh
       - name: Verify the archived app
         run: |
           check_dir="$(mktemp -d)"
