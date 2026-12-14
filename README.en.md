@@ -4,11 +4,11 @@
 
 Yanagi is a Japanese input method for Apple Silicon Macs running macOS 15 or later. It sends readings to dojou and displays the conversion candidates it receives.
 
-Conversion uses dojou’s Common Conversion API. The settings window shows the preferences and history controls supported by the engine selected in dojou.
+Conversion uses dojou’s Common Conversion API.
 
 ## Typing and conversion
 
-- Choose candidates while keeping keyboard focus in the app you are typing in. You can adjust the candidate font size in settings.
+- Choose candidates while keeping keyboard focus in the app you are typing in. You can adjust the candidate font size and maximum visible rows (1–20, default 10) in settings.
 - During composition, use `F6` for hiragana, `F7` for full-width katakana, `F8` for half-width katakana, `F9` for full-width alphanumerics, and `F10` for half-width alphanumerics. Behavior depends on the conversion engine and its settings.
 - Set `live_conversion = true` under `[engines.mozc]` in dojou’s `config.toml` and restart dojou to see converted text as you type without pressing Space. This setting is off by default.
 - Type `:` followed by an English keyword to search for emoji. Press Tab immediately after `:` to browse the full list, with recently used emoji first.
