@@ -13,6 +13,14 @@ Conversion uses dojou’s Common Conversion API. The settings window shows the p
 - Set `live_conversion = true` under `[engines.mozc]` in dojou’s `config.toml` and restart dojou to see converted text as you type without pressing Space. This setting is off by default.
 - Type `:` followed by an English keyword to search for emoji. Press Tab immediately after `:` to browse the full list, with recently used emoji first.
 
+### English input and Auto Spacing
+
+Press `Shift + Space` to commit the current text and switch between Japanese and English. Switching adds no space. In English mode, Yanagi handles input locally. Space inserts a space, Enter commits without leaving English mode, and Esc cancels uncommitted English text. When the client deactivates Yanagi, it commits pending English text and resets to Japanese.
+
+Auto Spacing is off by default. Enable it in Settings to add spaces between Japanese and ASCII letters or digits and before supported units in either mode. For example, `CPU使用率は95%です。` becomes `CPU 使用率は 95% です。`, and `メモリは16GBです。` becomes `メモリは 16 GB です。`.
+
+When the preceding character is unavailable (including Word, Excel, PowerPoint, Evernote, and documents over 1,000 UTF-16 code units), spacing applies only within the current commit. Commit numbers and their units together.
+
 ## Install
 
 1. Install dojou with `brew install dojou-dev/tap/dojou`. For conversion with the default Mozc engine, follow the [Mozc Server setup instructions](https://github.com/dojou-dev/mozc-server-macos/blob/main/README.en.md) to install and start it separately. Run `brew services start dojou` as your login user.

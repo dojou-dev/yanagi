@@ -14,6 +14,7 @@ final class YanagiSettings: ObservableObject {
     static let shared = YanagiSettings()
 
     private enum Keys {
+        static let autoSpacing = "YanagiAutoSpacing"
         static let candidateFontSize = "YanagiCandidateFontSize"
     }
 
@@ -34,8 +35,13 @@ final class YanagiSettings: ObservableObject {
         }
     }
 
+    @Published var autoSpacing: Bool {
+        didSet { defaults.set(autoSpacing, forKey: Keys.autoSpacing) }
+    }
+
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
+        autoSpacing = defaults.bool(forKey: Keys.autoSpacing)
         let stored = defaults.object(forKey: Keys.candidateFontSize) as? Double
         let raw = stored ?? Self.defaultCandidateFontSize
         self.candidateFontSize = Swift.min(

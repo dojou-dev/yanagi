@@ -19,6 +19,14 @@ struct ConversionKeyEventMappingTests {
         #expect(keys == [.keyF6, .keyF7, .keyF8, .keyF9, .keyF10])
     }
 
+    @Test(arguments: [false, true])
+    func shiftSpaceKeepsItsModifierDuringComposition(_ hasPreedit: Bool) throws {
+        let space = try event(0x31, flags: .shift)
+        let key = try #require(ConversionKeyEventMapping.keyEvent(for: space, hasPreedit: hasPreedit))
+        #expect(key.namedKey == .keySpace)
+        #expect(key.modifiers == [.shift])
+    }
+
     @Test func preservesAppShortcuts() throws {
         let plain = try event(0x62)
         #expect(ConversionKeyEventMapping.keyEvent(for: plain, hasPreedit: false) == nil)

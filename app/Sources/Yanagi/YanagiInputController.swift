@@ -18,6 +18,8 @@ final class YanagiInputController: IMKInputController {
     private let candidateWindow = CandidateWindowController()
 
     private var display = Dojou_Ime_V1_DisplayState()
+    private var english: EnglishInput?
+    private var precedingCharacter: Character?
     private var shortcodeQuery: String?
     private var shortcodeMatches: [String] = []
     private var shortcodeFocusedIndex: Int?
@@ -67,6 +69,8 @@ final class YanagiInputController: IMKInputController {
         if let client = sender as? IMKTextInput {
             flush(client: client)
         }
+        english = nil
+        precedingCharacter = nil
         candidateWindow.hide()
         if let sessionID {
             ConversionBridge.close(sessionID)
@@ -80,7 +84,25 @@ final class YanagiInputController: IMKInputController {
     override func handle(_ event: NSEvent!, client sender: Any!) -> Bool {
         guard let event, event.type == .keyDown else { return false }
         guard let client = sender as? IMKTextInput else { return false }
-        guard let key = ConversionKeyEventMapping.keyEvent(for: event, hasPreedit: display.hasPreedit) else { return false }
+        let mapped = ConversionKeyEventMapping.keyEvent(for: event, hasPreedit: display.hasPreedit)
+        if let key = mapped, key.namedKey == .keySpace, key.modifiers == [.shift], shortcodeQuery == nil {
+            guard !event.isARepeat else { return true }
+            if english != nil {
+                commitEnglish(client)
+                english = nil
+            } else {
+                if display.hasPreedit {
+                    flush(client: client)
+                    guard sessionID != nil, !display.hasPreedit else { return true }
+                }
+                english = EnglishInput()
+            }
+            return true
+        }
+        if english != nil {
+            return handleEnglish(mapped, client: client)
+        }
+        guard let key = mapped else { return false }
         guard let sessionID else {
             connectIfNeeded()
             return false
@@ -100,12 +122,10 @@ final class YanagiInputController: IMKInputController {
         var request = Dojou_Ime_V1_ApplyRequest()
         request.contextID = sessionID
         request.key = key
-        if !key.character.isEmpty, !key.modifiers.contains(.control), !display.hasPreedit,
-            let surrounding = ClientDocumentContext.read(
-                bundleID: client.bundleIdentifier(), length: client.length, selection: client.selectedRange,
-                substring: { client.string(from: $0, actualRange: $1) }
-            ) {
-            request.surrounding = surrounding
+        if !key.character.isEmpty, !key.modifiers.contains(.control), !display.hasPreedit {
+            let surrounding = context(client)
+            precedingCharacter = surrounding?.before.last
+            if let surrounding { request.surrounding = surrounding }
         }
         do {
             let response = try ConversionBridge.apply(request)
@@ -116,6 +136,39 @@ final class YanagiInputController: IMKInputController {
             discardSession(after: error, client: client)
             return hadComposition
         }
+    }
+
+    private func context(_ client: IMKTextInput) -> Dojou_Ime_V1_SurroundingText? {
+        ClientDocumentContext.read(
+            bundleID: client.bundleIdentifier(), length: client.length, selection: client.selectedRange,
+            substring: { client.string(from: $0, actualRange: $1) }
+        )
+    }
+
+    private func handleEnglish(_ key: Dojou_Ime_V1_KeyEvent?, client: IMKTextInput) -> Bool {
+        let wasEmpty = english?.text.isEmpty == true
+        guard let action = english?.handle(key), let text = english?.text else { return false }
+        switch action {
+        case .update:
+            if wasEmpty && YanagiSettings.shared.autoSpacing {
+                precedingCharacter = context(client)?.before.last
+            }
+            mark(text, client: client)
+            return true
+        case .commit:
+            commitEnglish(client)
+            return true
+        case .passThrough:
+            commitEnglish(client)
+            return false
+        }
+    }
+
+    private func commitEnglish(_ client: IMKTextInput) {
+        guard let text = english?.text, !text.isEmpty else { return }
+        english = EnglishInput()
+        insert(text, client: client)
+        precedingCharacter = nil
     }
 
     override func commitComposition(_ sender: Any!) {
@@ -157,6 +210,10 @@ final class YanagiInputController: IMKInputController {
     }
 
     private func flush(client: IMKTextInput) {
+        if english != nil {
+            commitEnglish(client)
+            return
+        }
         guard let sessionID else { return }
         var request = Dojou_Ime_V1_ApplyRequest()
         request.contextID = sessionID
@@ -309,7 +366,10 @@ final class YanagiInputController: IMKInputController {
     /// distinguish.
     private func updateShortcodeMarkedText(client: IMKTextInput) {
         guard let shortcodeQuery else { return }
-        let text = ":" + shortcodeQuery
+        mark(":" + shortcodeQuery, client: client)
+    }
+
+    private func mark(_ text: String, client: IMKTextInput) {
         let attributed = NSAttributedString(string: text, attributes: [.underlineStyle: NSUnderlineStyle.single.rawValue])
         client.setMarkedText(
             attributed,
@@ -412,13 +472,25 @@ final class YanagiInputController: IMKInputController {
         )
     }
 
+    private func insert(_ text: String, client: IMKTextInput) {
+        guard !text.isEmpty else { return }
+        let value = YanagiSettings.shared.autoSpacing
+            ? AutoSpacing.format(text, after: precedingCharacter) : text
+        client.insertText(value, replacementRange: NSRange(location: NSNotFound, length: 0))
+        precedingCharacter = value.last
+    }
+
     private func apply(_ response: Dojou_Ime_V1_ApplyResponse, client: IMKTextInput) {
         let replacement = NSRange(location: NSNotFound, length: 0)
-        for text in response.committedText {
-            client.insertText(text, replacementRange: replacement)
+        if YanagiSettings.shared.autoSpacing {
+            insert(response.committedText.joined(), client: client)
+        } else {
+            for text in response.committedText {
+                client.insertText(text, replacementRange: replacement)
+            }
         }
-
         display = response.display
+        if !display.hasPreedit { precedingCharacter = nil }
         let preedit = display.preedit
         let text = NSMutableAttributedString(
             string: preedit.text, attributes: [.underlineStyle: NSUnderlineStyle.single.rawValue]
