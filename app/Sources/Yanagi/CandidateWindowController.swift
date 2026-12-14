@@ -114,13 +114,8 @@ final class CandidateWindowController {
 
     private func reposition(belowCaret caretRect: NSRect) {
         guard let hostingView = panel.contentView as? NSHostingView<CandidateListView> else { return }
-        // fittingSize resolves SwiftUI's ideal size for whatever
-        // CandidateListView.visibleRows currently windows into view —
-        // clamp it here as a backstop against CandidateListView's own
-        // (estimated, not pixel-measured) height budget slightly
-        // overshooting maxPanelHeight.
-        let idealSize = hostingView.fittingSize
-        let size = NSSize(width: idealSize.width, height: min(idealSize.height, CandidateListView.maxPanelHeight))
+        // The list already limits rows. Let SwiftUI measure mixed text and emoji heights.
+        let size = hostingView.fittingSize
         let origin = NSPoint(x: caretRect.minX, y: caretRect.minY - size.height)
         let frame = NSRect(origin: origin, size: size)
 

@@ -4,7 +4,7 @@
 // same pattern (.shared) as RecentEmojiStore/EmojiShortcodeDictionary.
 // The settings window and the candidate window run in the same process,
 // so @Published changes reach both immediately — no cross-process sync
-// needed. Engine preferences come from dojou.
+// needed.
 
 import Combine
 import Foundation
@@ -14,6 +14,7 @@ final class YanagiSettings: ObservableObject {
     static let shared = YanagiSettings()
 
     private enum Keys {
+        static let maximumVisibleRows = "YanagiMaximumVisibleRows"
         static let autoSpacing = "YanagiAutoSpacing"
         static let candidateFontSize = "YanagiCandidateFontSize"
     }
@@ -23,6 +24,8 @@ final class YanagiSettings: ObservableObject {
     /// upper bound keeps the candidate window from growing unreasonably
     /// wide. Neither is measured — both are common-sense values.
     static let candidateFontSizeRange: ClosedRange<Double> = 11...24
+
+    static let maximumVisibleRowsRange = 1...20
 
     private let defaults: UserDefaults
 
@@ -35,12 +38,19 @@ final class YanagiSettings: ObservableObject {
         }
     }
 
+    @Published var maximumVisibleRows: Int {
+        didSet { defaults.set(maximumVisibleRows, forKey: Keys.maximumVisibleRows) }
+    }
+
     @Published var autoSpacing: Bool {
         didSet { defaults.set(autoSpacing, forKey: Keys.autoSpacing) }
     }
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
+        let rows = defaults.object(forKey: Keys.maximumVisibleRows) as? Int ?? 10
+        let range = Self.maximumVisibleRowsRange
+        maximumVisibleRows = min(max(rows, range.lowerBound), range.upperBound)
         autoSpacing = defaults.bool(forKey: Keys.autoSpacing)
         let stored = defaults.object(forKey: Keys.candidateFontSize) as? Double
         let raw = stored ?? Self.defaultCandidateFontSize

@@ -51,27 +51,6 @@ struct CandidateListView: View {
     // to update — "keeping the focused candidate in view" is just
     // "compute a slice that contains it", recomputed fresh on every
     // `focusedID` change like any other SwiftUI state.
-    private static let maxVisibleRows: CGFloat = 10
-    /// #39: row height tracks `YanagiSettings.shared.candidateFontSize`
-    /// (the settings window's "候補フォントサイズ"). `+10` is the offset
-    /// that reproduces the old hardcoded 25pt from the default 15pt — an
-    /// estimate for the row's vertical padding, not a measurement, same
-    /// as before this change. Just turning `static let` into `static
-    /// var` (a computed property) means every call site
-    /// (`maxListHeight`/`Row.height` etc.) keeps working unmodified.
-    private static var approximateRowHeight: CGFloat {
-        CGFloat(YanagiSettings.shared.candidateFontSize) + 10
-    }
-    private static var maxListHeight: CGFloat { maxVisibleRows * approximateRowHeight }
-
-    /// `.frame(maxHeight:)` below caps the *content* height, but adding
-    /// it (or `body`'s own ideal height) doesn't cap what
-    /// `NSHostingView.fittingSize` reports — that API resolves SwiftUI's
-    /// *ideal* size. `CandidateWindowController` has to clamp the panel
-    /// to this explicitly. `outerPadding` accounts for the `.padding(4)`
-    /// around the list itself (4pt top + 4pt bottom).
-    static let outerPadding: CGFloat = 8
-    static var maxPanelHeight: CGFloat { maxListHeight + outerPadding }
 
     /// M3d (#16): emoji/kaomoji candidates (`Candidate.isPictograph`,
     /// see `CandidateListState`) render as fixed-size grid cells instead
@@ -85,7 +64,6 @@ struct CandidateListView: View {
     /// `moveShortcodeFocus`.
     static let gridColumnCount = 9
     private static let gridCellSize: CGFloat = 26
-    private static let gridRowHeight: CGFloat = gridCellSize + 4 // cell + vertical padding
 
     /// One visual row of the list: either a single plain-text candidate,
     /// or a full row of up to `gridColumnCount` pictograph candidates.
@@ -99,13 +77,6 @@ struct CandidateListView: View {
             switch self {
             case .text(let candidate): return candidate.id
             case .grid(let candidates): return candidates.first?.id ?? -1
-            }
-        }
-
-        var height: CGFloat {
-            switch self {
-            case .text: return CandidateListView.approximateRowHeight
-            case .grid: return CandidateListView.gridRowHeight
             }
         }
 
@@ -164,50 +135,20 @@ struct CandidateListView: View {
         }
     }
 
-    /// The window of `allRows` actually rendered: starts centered on
-    /// whichever row contains `state.focusedID` and grows outward
-    /// (alternating forward/backward) until it would exceed
-    /// `maxListHeight`. Always includes the focused row when there is
-    /// one. Falls back to the first `maxListHeight`'s worth of rows if
-    /// nothing is focused yet (e.g. a suggestion list before the
-    /// candidate window has been opened with Down/Tab/Space).
     private var visibleRows: [Row] {
         let rows = allRows
-        guard let focusedID = state.focusedID,
-            let focusedRowIndex = rows.firstIndex(where: { $0.contains(candidateID: focusedID) })
-        else {
-            var height: CGFloat = 0
-            var end = 0
-            while end < rows.count, height + rows[end].height <= Self.maxListHeight {
-                height += rows[end].height
-                end += 1
-            }
-            return Array(rows[0..<max(end, min(1, rows.count))])
+        let focus = state.focusedID.flatMap { id in
+            rows.firstIndex { $0.contains(candidateID: id) }
         }
+        let range = Self.visibleRowRange(count: rows.count, focus: focus, limit: settings.maximumVisibleRows)
+        return Array(rows[range])
+    }
 
-        var lowIndex = focusedRowIndex
-        var highIndex = focusedRowIndex
-        var height = rows[focusedRowIndex].height
-        var growForward = true
-        while height < Self.maxListHeight {
-            if growForward, highIndex + 1 < rows.count {
-                highIndex += 1
-                height += rows[highIndex].height
-            } else if !growForward, lowIndex > 0 {
-                lowIndex -= 1
-                height += rows[lowIndex].height
-            } else if highIndex + 1 < rows.count {
-                highIndex += 1
-                height += rows[highIndex].height
-            } else if lowIndex > 0 {
-                lowIndex -= 1
-                height += rows[lowIndex].height
-            } else {
-                break
-            }
-            growForward.toggle()
-        }
-        return Array(rows[lowIndex...highIndex])
+    // Keep the focused row near the center, favoring the next row for even limits.
+    static func visibleRowRange(count: Int, focus: Int?, limit: Int) -> Range<Int> {
+        let length = min(count, limit)
+        let start = min(max(0, (focus ?? 0) - (length - 1) / 2), count - length)
+        return start..<(start + length)
     }
 
     @ViewBuilder
