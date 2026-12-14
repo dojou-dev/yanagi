@@ -15,6 +15,15 @@ struct SettingsView: View {
 
     var body: some View {
         Form {
+            Section("Typing") {
+                Toggle(isOn: $settings.autoSpacing) {
+                    Text("Auto Spacing")
+                    Text("Add spaces between Japanese and English or numbers, and before common units.")
+                }
+                Text("Press Shift-Space to switch between Japanese and English.")
+                    .foregroundStyle(.secondary)
+            }
+
             Section("Candidate Window") {
                 Slider(
                     value: $settings.candidateFontSize,

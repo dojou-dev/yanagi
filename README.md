@@ -13,6 +13,14 @@ Yanagi は Apple Silicon Mac（macOS 15 以降）向けの日本語入力アプ�
 - dojou の `config.toml` で `[engines.mozc]` の `live_conversion` を `true` にして dojou を再起動すると、Space を押さなくても入力中に変換結果が表示されます。既定はオフです。
 - `:` に続けて英語のキーワードを入力すると、絵文字を検索できます。`:` の直後に Tab を押すと絵文字の一覧が開き、最近使った絵文字が先頭に並びます。
 
+### 英語入力と Auto Spacing
+
+`Shift + Space` で入力中の文字を確定し、日本語と英語を切り替えます。切り替え自体では空白を入力しません。英語は Yanagi 内で編集でき、Space で半角スペースを入力できます。Enter で確定して英語入力を続け、Esc で未確定の英語を取り消せます。入力先が Yanagi を非アクティブにすると未確定の英語を確定し、日本語に戻ります。
+
+設定の「Auto Spacing」（既定はオフ）は日本語・英語のどちらでも使えます。オンにすると確定時に和文と半角英数字の間や、数値と対応する単位の間に半角スペースを入れます。例えば `CPU使用率は95%です。` は `CPU 使用率は 95% です。`、`メモリは16GBです。` は `メモリは 16 GB です。` になります。
+
+直前の文字を取得できない場合（Word、Excel、PowerPoint、Evernote、文書が 1,000 UTF-16 コード単位を超える場合など）は、今回確定する文字列の中だけを整形します。数値と単位はまとめて確定してください。
+
 ## インストール
 
 1. `brew install dojou-dev/tap/dojou` で dojou をインストールします。既定の Mozc で変換する場合は、[Mozc Server の手順](https://github.com/dojou-dev/mozc-server-macos#readme) に従って別途起動します。ログインユーザーで `brew services start dojou` を実行します。
