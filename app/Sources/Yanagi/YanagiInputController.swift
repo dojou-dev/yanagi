@@ -18,6 +18,7 @@ final class YanagiInputController: IMKInputController {
     private let candidateWindow = CandidateWindowController()
 
     private var display = Dojou_Ime_V1_DisplayState()
+    private var modifierTap = ModifierTap()
     private var english: EnglishInput?
     private var shortcodeQuery: String?
     private var shortcodeMatches: [String] = []
@@ -63,6 +64,7 @@ final class YanagiInputController: IMKInputController {
     }
 
     override func deactivateServer(_ sender: Any!) {
+        modifierTap = ModifierTap()
         connectionTask?.cancel()
         connectionTask = nil
         if let client = sender as? IMKTextInput {
@@ -79,11 +81,27 @@ final class YanagiInputController: IMKInputController {
         super.deactivateServer(sender)
     }
 
+    override func recognizedEvents(_ sender: Any!) -> Int {
+        Int(NSEvent.EventTypeMask([.keyDown, .flagsChanged, .leftMouseDown]).rawValue)
+    }
+
     override func handle(_ event: NSEvent!, client sender: Any!) -> Bool {
-        guard let event, event.type == .keyDown else { return false }
-        guard let client = sender as? IMKTextInput else { return false }
+        guard let event, let client = sender as? IMKTextInput else { return false }
+        let shortcut = YanagiSettings.shared.inputModeShortcut
+        if modifierTap.handle(event, shortcut: shortcut), shortcodeQuery == nil {
+            toggleInputMode(client: client)
+        }
+        // IMKit only supplies default click-to-commit for a keyDown-only mask.
+        if event.type == .leftMouseDown, client.markedRange().length > 0 {
+            var inside: ObjCBool = false
+            _ = client.characterIndex(for: NSEvent.mouseLocation, tracking: Int(kIMKNearestBoundaryMode),
+                                      inMarkedRange: &inside)
+            if !inside.boolValue { flush(client: client) }
+        }
+        guard event.type == .keyDown else { return false }
         let mapped = ConversionKeyEventMapping.keyEvent(for: event, hasPreedit: display.hasPreedit)
-        if let key = mapped, key.namedKey == .keySpace, key.modifiers == [.shift], shortcodeQuery == nil {
+        if shortcut == .shiftSpace, shortcodeQuery == nil,
+           let key = mapped, key.namedKey == .keySpace, key.modifiers == [.shift] {
             if !event.isARepeat { toggleInputMode(client: client) }
             return true
         }
