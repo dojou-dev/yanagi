@@ -1,4 +1,4 @@
-// YanagiSettings — Yanagi’s local display settings.
+// YanagiSettings — Yanagi’s local settings.
 //
 // #39: a process-wide singleton reading/writing UserDefaults directly,
 // same pattern (.shared) as RecentEmojiStore/EmojiShortcodeDictionary.
@@ -14,6 +14,7 @@ final class YanagiSettings: ObservableObject {
     static let shared = YanagiSettings()
 
     private enum Keys {
+        static let inputModeShortcut = "YanagiInputModeShortcut"
         static let maximumVisibleRows = "YanagiMaximumVisibleRows"
         static let candidateFontSize = "YanagiCandidateFontSize"
     }
@@ -41,8 +42,14 @@ final class YanagiSettings: ObservableObject {
         didSet { defaults.set(maximumVisibleRows, forKey: Keys.maximumVisibleRows) }
     }
 
+    @Published var inputModeShortcut: InputModeShortcut {
+        didSet { defaults.set(inputModeShortcut.rawValue, forKey: Keys.inputModeShortcut) }
+    }
+
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
+        inputModeShortcut = defaults.string(forKey: Keys.inputModeShortcut)
+            .flatMap(InputModeShortcut.init(rawValue:)) ?? .shiftSpace
         let rows = defaults.object(forKey: Keys.maximumVisibleRows) as? Int ?? 10
         let range = Self.maximumVisibleRowsRange
         maximumVisibleRows = min(max(rows, range.lowerBound), range.upperBound)
