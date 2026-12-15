@@ -27,8 +27,8 @@ KANA_STROKES = (
 )
 
 
-def svg(width, height, artwork):
-    return f'''<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" viewBox="0 0 1024 1024">
+def svg(width, height, artwork, view_width=1024):
+    return f'''<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" viewBox="0 0 {view_width} 1024">
 {artwork}
 </svg>
 '''
@@ -49,16 +49,20 @@ def app_icon(top="#285549", bottom="#162F28", mark="#EDF2D8"):
 {willow(mark)}''')
 
 
+def kana(offset=0):
+    return f'''<path transform="translate({7 + offset} 35)" fill="none" stroke="#000000" stroke-width="86"
+        stroke-linecap="round" stroke-linejoin="round" d="{KANA_STROKES}"/>'''
+
+
 def menu_badge():
     # A transparent な cutout honors nagi and stays visible when macOS tints the badge.
-    return svg(256, 256, f'''  <defs>
-    <mask id="cutout" maskUnits="userSpaceOnUse" x="0" y="0" width="1024" height="1024">
-      <rect width="1024" height="1024" fill="#ffffff"/>
-      <path transform="translate(7 35)" fill="none" stroke="#000000" stroke-width="86"
-        stroke-linecap="round" stroke-linejoin="round" d="{KANA_STROKES}"/>
+    return svg(352, 256, f'''  <defs>
+    <mask id="cutout" maskUnits="userSpaceOnUse" x="0" y="0" width="1408" height="1024">
+      <rect width="1408" height="1024" fill="#ffffff"/>
+      {kana(192)}
     </mask>
   </defs>
-  <rect width="1024" height="1024" rx="160" fill="#000000" mask="url(#cutout)"/>''')
+  <rect width="1408" height="1024" rx="320" fill="#000000" mask="url(#cutout)"/>''', view_width=1408)
 
 
 def template_icon():
@@ -72,6 +76,7 @@ if __name__ == "__main__":
         "app-icon.svg": app_icon(),
         "uninstaller-icon.svg": app_icon("#696969", "#444444", "#F5F5F5"),
         "badge.svg": menu_badge(),
+        "kana.svg": svg(256, 256, kana()),
         "template-icon.svg": template_icon(),
     }
     for filename, artwork in icons.items():

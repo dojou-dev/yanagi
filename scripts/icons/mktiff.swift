@@ -13,13 +13,13 @@
 // carries this: setting it to the intended point size on a rep with
 // double the pixel dimensions is what produces the higher dpi tag).
 //
-// Usage: swift mktiff.swift <out.tiff> <pointSize> <1x.tiff> <2x.tiff>
+// Usage: swift mktiff.swift <out.tiff> <pointHeight> <1x.tiff> <2x.tiff>
 import AppKit
 
 let args = CommandLine.arguments
 guard args.count == 5, let pt = Double(args[2]), pt > 0 else {
     FileHandle.standardError.write(
-        Data("usage: mktiff.swift <out.tiff> <pointSize> <1x.tiff> <2x.tiff>\n".utf8))
+        Data("usage: mktiff.swift <out.tiff> <pointHeight> <1x.tiff> <2x.tiff>\n".utf8))
     exit(64)
 }
 let outPath = args[1]
@@ -35,7 +35,8 @@ for path in inPaths {
     }
     // Points, not pixels — this is what tags a rep as HiDPI (a rep whose
     // pixel size is larger than this point size becomes the 2x variant).
-    rep.size = NSSize(width: pt, height: pt)
+    let aspect = CGFloat(rep.pixelsWide) / CGFloat(rep.pixelsHigh)
+    rep.size = NSSize(width: pt * aspect, height: pt)
     reps.append(rep)
 }
 

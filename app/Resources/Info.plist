@@ -67,8 +67,9 @@
 		<string>Hira</string>
 		<string>Latn</string>
 	</array>
+	<!-- Keep the boxed badge specific to the input menu. -->
 	<key>tsInputMethodIconFileKey</key>
-	<string>yanagi.tiff</string>
+	<string>yanagi-kana.tiff</string>
 	<!-- #30 follow-up: System Settings > Keyboard > Input Sources' own
 	     list row icon turned out to read neither this key nor
 	     tsInputModeMenuIconFileKey below — confirmed by
@@ -77,7 +78,7 @@
 	     CustomIcon instead (only AinuIM.app, of everything bundled with
 	     macOS, sets this), and TISIconIsTemplate must be true — a plain
 	     black-on-transparent glyph the system tints itself, hence a
-	     separate asset (Yanagi-template.pdf) from yanagi.tiff's colored
+	     separate asset (Yanagi-template.pdf) from yanagi.tiff's cutout
 	     badge, which remains what the menu bar Input menu uses. Without
 	     this, Yanagi's row fell back to some generic system glyph instead
 	     of its own mark.
@@ -130,6 +131,8 @@
 				<true/>
 				<key>tsInputModeIsVisibleKey</key>
 				<true/>
+				<key>tsInputModePaletteIconFileKey</key>
+				<string>yanagi-kana.tiff</string>
 				<key>tsInputModeMenuIconFileKey</key>
 				<string>yanagi.tiff</string>
 				<key>tsInputModePrimaryInScriptKey</key>

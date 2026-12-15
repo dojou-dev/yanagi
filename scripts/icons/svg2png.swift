@@ -5,13 +5,13 @@
 // so this needs nothing beyond the Swift toolchain already required to
 // build Yanagi itself.
 //
-// Usage: swift svg2png.swift <in.svg> <out.png|out.tiff> <pixelSize>
+// Usage: swift svg2png.swift <in.svg> <out.png|out.tiff> <pixelHeight>
 import AppKit
 
 let args = CommandLine.arguments
 guard args.count == 4, let px = Double(args[3]), px > 0 else {
     FileHandle.standardError.write(
-        Data("usage: svg2png.swift <in.svg> <out.png|out.tiff> <pixelSize>\n".utf8))
+        Data("usage: svg2png.swift <in.svg> <out.png|out.tiff> <pixelHeight>\n".utf8))
     exit(64)
 }
 let inPath = args[1]
@@ -22,10 +22,11 @@ guard let image = NSImage(contentsOfFile: inPath) else {
     exit(1)
 }
 
-let size = NSSize(width: px, height: px)
+let width = (px * image.size.width / image.size.height).rounded()
+let size = NSSize(width: width, height: px)
 guard let rep = NSBitmapImageRep(
     bitmapDataPlanes: nil,
-    pixelsWide: Int(px), pixelsHigh: Int(px),
+    pixelsWide: Int(width), pixelsHigh: Int(px),
     bitsPerSample: 8, samplesPerPixel: 4,
     hasAlpha: true, isPlanar: false,
     colorSpaceName: .deviceRGB,
@@ -58,4 +59,4 @@ do {
     FileHandle.standardError.write(Data("error: failed to write \(outPath): \(error)\n".utf8))
     exit(1)
 }
-print("wrote \(outPath) (\(Int(px)) x\(Int(px)))")
+print("wrote \(outPath) (\(Int(width)) x\(Int(px)))")

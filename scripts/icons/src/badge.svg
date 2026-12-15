@@ -1,10 +1,10 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 1024 1024">
+<svg xmlns="http://www.w3.org/2000/svg" width="352" height="256" viewBox="0 0 1408 1024">
   <defs>
-    <mask id="cutout" maskUnits="userSpaceOnUse" x="0" y="0" width="1024" height="1024">
-      <rect width="1024" height="1024" fill="#ffffff"/>
-      <path transform="translate(7 35)" fill="none" stroke="#000000" stroke-width="86"
+    <mask id="cutout" maskUnits="userSpaceOnUse" x="0" y="0" width="1408" height="1024">
+      <rect width="1408" height="1024" fill="#ffffff"/>
+      <path transform="translate(199 35)" fill="none" stroke="#000000" stroke-width="86"
         stroke-linecap="round" stroke-linejoin="round" d="M215 303 C329 313 473 292 556 264 M410 184 C383 347 324 485 220 608 M654 270 C708 285 760 317 794 348 M625 422 C618 492 639 561 637 635 C636 711 599 758 529 754 C462 749 430 717 439 674 C448 624 509 596 580 603 C657 611 728 653 782 701"/>
     </mask>
   </defs>
-  <rect width="1024" height="1024" rx="160" fill="#000000" mask="url(#cutout)"/>
+  <rect width="1408" height="1024" rx="320" fill="#000000" mask="url(#cutout)"/>
 </svg>
