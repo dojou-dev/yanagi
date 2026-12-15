@@ -19,7 +19,6 @@ final class YanagiInputController: IMKInputController {
 
     private var display = Dojou_Ime_V1_DisplayState()
     private var english: EnglishInput?
-    private var precedingCharacter: Character?
     private var shortcodeQuery: String?
     private var shortcodeMatches: [String] = []
     private var shortcodeFocusedIndex: Int?
@@ -70,7 +69,6 @@ final class YanagiInputController: IMKInputController {
             flush(client: client)
         }
         english = nil
-        precedingCharacter = nil
         candidateWindow.hide()
         if let sessionID {
             ConversionBridge.close(sessionID)
@@ -86,17 +84,7 @@ final class YanagiInputController: IMKInputController {
         guard let client = sender as? IMKTextInput else { return false }
         let mapped = ConversionKeyEventMapping.keyEvent(for: event, hasPreedit: display.hasPreedit)
         if let key = mapped, key.namedKey == .keySpace, key.modifiers == [.shift], shortcodeQuery == nil {
-            guard !event.isARepeat else { return true }
-            if english != nil {
-                commitEnglish(client)
-                english = nil
-            } else {
-                if display.hasPreedit {
-                    flush(client: client)
-                    guard sessionID != nil, !display.hasPreedit else { return true }
-                }
-                english = EnglishInput()
-            }
+            if !event.isARepeat { toggleInputMode(client: client) }
             return true
         }
         if english != nil {
@@ -122,10 +110,9 @@ final class YanagiInputController: IMKInputController {
         var request = Dojou_Ime_V1_ApplyRequest()
         request.contextID = sessionID
         request.key = key
-        if !key.character.isEmpty, !key.modifiers.contains(.control), !display.hasPreedit {
-            let surrounding = context(client)
-            precedingCharacter = surrounding?.before.last
-            if let surrounding { request.surrounding = surrounding }
+        if !key.character.isEmpty, !key.modifiers.contains(.control), !display.hasPreedit,
+           let surrounding = context(client) {
+            request.surrounding = surrounding
         }
         do {
             let response = try ConversionBridge.apply(request)
@@ -145,14 +132,23 @@ final class YanagiInputController: IMKInputController {
         )
     }
 
+    private func toggleInputMode(client: IMKTextInput) {
+        if english != nil {
+            commitEnglish(client)
+            english = nil
+            return
+        }
+        if display.hasPreedit {
+            flush(client: client)
+            guard sessionID != nil, !display.hasPreedit else { return }
+        }
+        english = EnglishInput()
+    }
+
     private func handleEnglish(_ key: Dojou_Ime_V1_KeyEvent?, client: IMKTextInput) -> Bool {
-        let wasEmpty = english?.text.isEmpty == true
         guard let action = english?.handle(key), let text = english?.text else { return false }
         switch action {
         case .update:
-            if wasEmpty && YanagiSettings.shared.autoSpacing {
-                precedingCharacter = context(client)?.before.last
-            }
             mark(text, client: client)
             return true
         case .commit:
@@ -168,7 +164,6 @@ final class YanagiInputController: IMKInputController {
         guard let text = english?.text, !text.isEmpty else { return }
         english = EnglishInput()
         insert(text, client: client)
-        precedingCharacter = nil
     }
 
     override func commitComposition(_ sender: Any!) {
@@ -246,11 +241,6 @@ final class YanagiInputController: IMKInputController {
         apply(Dojou_Ime_V1_ApplyResponse(), client: client)
     }
 
-    /// Enters shortcode search with an empty query — nothing to match
-    /// yet, so the candidate window stays hidden until the first
-    /// character of the query itself arrives (`appendToShortcodeQuery`).
-    /// Still shows the triggering ":" itself as marked text, same as any
-    /// other keystroke in this mode — see `updateShortcodeMarkedText`.
     private func enterShortcodeSearchMode(client: IMKTextInput) {
         shortcodeQuery = ""
         shortcodeMatches = []
@@ -259,19 +249,12 @@ final class YanagiInputController: IMKInputController {
         updateShortcodeMarkedText(client: client)
     }
 
-    /// Routes every keystroke while shortcode search is active (i.e.
-    /// `shortcodeQuery != nil`). This search stays in Yanagi.
     private func handleShortcodeSearchKey(_ keyEvent: Dojou_Ime_V1_KeyEvent, client: IMKTextInput) -> Bool {
         switch keyEvent.namedKey {
         case .keyEnter:
             commitShortcodeCandidate(client: client)
             return true
         case .keyTab:
-            // On an empty query, Tab browses the full emoji list instead
-            // of committing — the discoverable-picker entry point (#19
-            // follow-up). A non-empty query already has real matches to
-            // commit, so Tab there behaves exactly like Enter, matching
-            // Tab's usual "accept the suggestion" role.
             if (shortcodeQuery ?? "").isEmpty {
                 browseAllShortcodeCandidates(client: client)
             } else {
@@ -313,13 +296,10 @@ final class YanagiInputController: IMKInputController {
         refreshShortcodeMatches(client: client)
     }
 
-    /// Backspace on an already-empty query (i.e. right after the
-    /// triggering ":") exits the mode entirely — mirrors how deleting
-    /// past the start of an ordinary composition would end it.
     private func deleteLastShortcodeQueryCharacter(client: IMKTextInput) {
         guard var query = shortcodeQuery else { return }
         guard !query.isEmpty else {
-            exitShortcodeSearchMode(client: client)
+            cancelShortcodeSearch(client: client)
             return
         }
         query.removeLast()
@@ -335,17 +315,7 @@ final class YanagiInputController: IMKInputController {
         renderShortcodeCandidates(client: client)
     }
 
-    /// Tab-on-empty-query entry point (#19 follow-up) — shows
-    /// `RecentEmojiStore`'s most-recently-committed emoji first, then
-    /// the rest of `EmojiShortcodeDictionary.allEmoji` (recents removed
-    /// from their dictionary-order position, so nothing appears twice)
-    /// for browsing instead of a filtered search result. Doesn't touch
-    /// `shortcodeQuery` itself (still `""`), so typing right after this
-    /// still filters normally via `appendToShortcodeQuery`/
-    /// `refreshShortcodeMatches`, and Enter/Escape on the still-empty
-    /// query keep committing the fullwidth "：" (see
-    /// `commitShortcodeQueryAsLiteralText`) exactly as before — this
-    /// only changes what Tab itself does.
+    /// Show recent emoji first and leave the query empty so typing can filter the list.
     private func browseAllShortcodeCandidates(client: IMKTextInput) {
         let recents = RecentEmojiStore.shared.recentEmoji
         let recentsSet = Set(recents)
@@ -355,18 +325,17 @@ final class YanagiInputController: IMKInputController {
         renderShortcodeCandidates(client: client)
     }
 
-    /// Shows the shortcode buffer itself — ":" plus the query typed so
-    /// far — as marked text (underlined, like ordinary preedit). Without
-    /// this the user would have no visible feedback for what they've
-    /// typed: shortcode search never touches mozc's own preedit, so
-    /// nothing about it would otherwise reach the text field at all
-    /// until a candidate is actually committed. Deliberately a plain
-    /// single-style underline, not `markedText(for:)`'s highlighted-
-    /// segment styling — there's no multi-segment concept here to
-    /// distinguish.
+    /// Shortcode search runs locally, so Yanagi supplies its own marked text.
     private func updateShortcodeMarkedText(client: IMKTextInput) {
         guard let shortcodeQuery else { return }
         mark(":" + shortcodeQuery, client: client)
+    }
+
+    // Let the client replace the current marked text or selection.
+    private static let defaultReplacementRange = NSRange(location: NSNotFound, length: 0)
+
+    private func insert(_ text: String, client: IMKTextInput) {
+        client.insertText(text, replacementRange: Self.defaultReplacementRange)
     }
 
     private func mark(_ text: String, client: IMKTextInput) {
@@ -374,7 +343,7 @@ final class YanagiInputController: IMKInputController {
         client.setMarkedText(
             attributed,
             selectionRange: NSRange(location: text.utf16.count, length: 0),
-            replacementRange: NSRange(location: NSNotFound, length: 0)
+            replacementRange: Self.defaultReplacementRange
         )
     }
 
@@ -386,111 +355,52 @@ final class YanagiInputController: IMKInputController {
         candidateWindow.showShortcodeCandidates(shortcodeMatches, focusedIndex: shortcodeFocusedIndex, belowCaret: caretRect(client: client))
     }
 
-    /// `delta` is in flattened `shortcodeMatches` index space — ±1 for
-    /// Left/Right, ±`CandidateListView.gridColumnCount` for Up/Down, to
-    /// match how that view actually lays the grid out. Out-of-range
-    /// moves (top/bottom/either edge of the grid) are no-ops rather than
-    /// wrapping — unlike the mozc-backed sub-candidate list above, there
-    /// is no "continuous loop back to a parent list" concept here for an
-    /// edge to hand off to.
+    /// Arrow keys move by one item or one grid row without wrapping past the list bounds.
     private func moveShortcodeFocus(by delta: Int, client: IMKTextInput) {
         guard let index = shortcodeFocusedIndex, shortcodeMatches.indices.contains(index + delta) else { return }
         shortcodeFocusedIndex = index + delta
         renderShortcodeCandidates(client: client)
     }
 
-    /// Commits the focused match as plain text via `insertText` — no
-    /// `SessionCommand` of any kind, since mozc's session was never
-    /// involved in shortcode search to begin with (see `shortcodeQuery`'s
-    /// doc comment). No separate call to clear the ":"+query marked text
-    /// first: `insertText` replaces whatever marked text is currently
-    /// showing, per `IMKTextInput`'s own contract. Records the commit in
-    /// `RecentEmojiStore` so `browseAllShortcodeCandidates` surfaces it
-    /// next time — not done in `commitShortcodeQueryAsLiteralText`,
-    /// since that path never actually selected an emoji.
+    private func endShortcodeSearch() {
+        resetCandidateState()
+        candidateWindow.hide()
+    }
+
     private func commitShortcodeCandidate(client: IMKTextInput) {
         guard let index = shortcodeFocusedIndex, shortcodeMatches.indices.contains(index) else {
-            // Enter/Tab with no match — same "keep what was typed" call
-            // as Escape (see commitShortcodeQueryAsLiteralText) rather
-            // than silently discarding it: there's nothing more useful
-            // Enter could do here, and dropping the text the user just
-            // typed would be surprising.
             commitShortcodeQueryAsLiteralText(client: client)
             return
         }
         let emoji = shortcodeMatches[index]
         RecentEmojiStore.shared.record(emoji)
-        shortcodeQuery = nil
-        shortcodeMatches = []
-        shortcodeFocusedIndex = nil
-        candidateWindow.hide()
-        client.insertText(emoji, replacementRange: NSRange(location: NSNotFound, length: 0))
+        endShortcodeSearch()
+        insert(emoji, client: client)
     }
 
-    /// Escape dismisses the candidate picker but keeps whatever was
-    /// typed, committing ":"+query as plain text — the only way to type
-    /// a literal ":" at all, since every ":" keystroke enters this mode
-    /// (see `isShortcodeSearchTrigger`). Mirrors Slack/GitHub's own
-    /// Escape behavior: it closes the suggestion popup, not the text
-    /// already typed. No separate call to clear the marked text first:
-    /// `insertText` replaces whatever marked text is currently showing,
-    /// per `IMKTextInput`'s own contract (same as `commitShortcodeCandidate`).
-    ///
-    /// A bare ":" (query still empty) becomes the fullwidth "：" —
-    /// matches what ordinary Japanese input would have produced for a
-    /// lone ":" keystroke (mozc's own conversion candidate), since a
-    /// half-width symbol reads as an odd leftover mid-Japanese-input. A
-    /// non-empty query almost always mixes in ASCII letters/digits
-    /// (that's the whole point of shortcode search), where fullwidth-
-    /// converting only the ":" would look inconsistent, so those are
-    /// left exactly as typed.
+    /// Preserve the typed query, using a fullwidth colon only for a lone trigger.
     private func commitShortcodeQueryAsLiteralText(client: IMKTextInput) {
         let query = shortcodeQuery ?? ""
         let text = query.isEmpty ? "：" : ":" + query
-        shortcodeQuery = nil
-        shortcodeMatches = []
-        shortcodeFocusedIndex = nil
-        candidateWindow.hide()
-        client.insertText(text, replacementRange: NSRange(location: NSNotFound, length: 0))
+        endShortcodeSearch()
+        insert(text, client: client)
     }
 
-    /// Backs out of shortcode search when Backspace deletes past an
-    /// already-empty query — unlike Escape above, this drops the ":"
-    /// entirely rather than committing it: it's a continuation of
-    /// "delete one more character", not a dismissal of typed text.
-    /// Clears the ":"+query marked text `updateShortcodeMarkedText` put
-    /// up, since nothing is being committed to replace it.
-    private func exitShortcodeSearchMode(client: IMKTextInput) {
-        shortcodeQuery = nil
-        shortcodeMatches = []
-        shortcodeFocusedIndex = nil
-        candidateWindow.hide()
+    /// Backspace on an empty query removes the trigger without committing it.
+    private func cancelShortcodeSearch(client: IMKTextInput) {
+        endShortcodeSearch()
         client.setMarkedText(
             "",
             selectionRange: NSRange(location: 0, length: 0),
-            replacementRange: NSRange(location: NSNotFound, length: 0)
+            replacementRange: Self.defaultReplacementRange
         )
     }
 
-    private func insert(_ text: String, client: IMKTextInput) {
-        guard !text.isEmpty else { return }
-        let value = YanagiSettings.shared.autoSpacing
-            ? AutoSpacing.format(text, after: precedingCharacter) : text
-        client.insertText(value, replacementRange: NSRange(location: NSNotFound, length: 0))
-        precedingCharacter = value.last
-    }
-
     private func apply(_ response: Dojou_Ime_V1_ApplyResponse, client: IMKTextInput) {
-        let replacement = NSRange(location: NSNotFound, length: 0)
-        if YanagiSettings.shared.autoSpacing {
-            insert(response.committedText.joined(), client: client)
-        } else {
-            for text in response.committedText {
-                client.insertText(text, replacementRange: replacement)
-            }
+        for text in response.committedText {
+            insert(text, client: client)
         }
         display = response.display
-        if !display.hasPreedit { precedingCharacter = nil }
         let preedit = display.preedit
         let text = NSMutableAttributedString(
             string: preedit.text, attributes: [.underlineStyle: NSUnderlineStyle.single.rawValue]
@@ -512,7 +422,11 @@ final class YanagiInputController: IMKInputController {
             }
         }
         let caret = offsets[min(Int(preedit.caret), offsets.count - 1)]
-        client.setMarkedText(text, selectionRange: NSRange(location: caret, length: 0), replacementRange: replacement)
+        client.setMarkedText(
+            text,
+            selectionRange: NSRange(location: caret, length: 0),
+            replacementRange: Self.defaultReplacementRange
+        )
 
         if display.candidates.items.isEmpty {
             candidateWindow.hide()

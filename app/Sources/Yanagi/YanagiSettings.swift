@@ -15,7 +15,6 @@ final class YanagiSettings: ObservableObject {
 
     private enum Keys {
         static let maximumVisibleRows = "YanagiMaximumVisibleRows"
-        static let autoSpacing = "YanagiAutoSpacing"
         static let candidateFontSize = "YanagiCandidateFontSize"
     }
 
@@ -42,16 +41,11 @@ final class YanagiSettings: ObservableObject {
         didSet { defaults.set(maximumVisibleRows, forKey: Keys.maximumVisibleRows) }
     }
 
-    @Published var autoSpacing: Bool {
-        didSet { defaults.set(autoSpacing, forKey: Keys.autoSpacing) }
-    }
-
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
         let rows = defaults.object(forKey: Keys.maximumVisibleRows) as? Int ?? 10
         let range = Self.maximumVisibleRowsRange
         maximumVisibleRows = min(max(rows, range.lowerBound), range.upperBound)
-        autoSpacing = defaults.bool(forKey: Keys.autoSpacing)
         let stored = defaults.object(forKey: Keys.candidateFontSize) as? Double
         let raw = stored ?? Self.defaultCandidateFontSize
         self.candidateFontSize = Swift.min(
