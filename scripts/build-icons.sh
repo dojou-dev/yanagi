@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 #
 # build-icons.sh — regenerate Yanagi's app icon (Yanagi.icns), mode/menu-bar
-# badge (yanagi.tiff), uninstaller icon (Uninstall-Yanagi.icns), and Input
+# badge (yanagi.tiff), plain kana (yanagi-kana.tiff), uninstaller icon (Uninstall-Yanagi.icns), and Input
 # Sources list glyph (Yanagi-template.pdf) into app/Resources/icons/.
 #
 # Rasterizes via scripts/icons/svg2png.swift / svg2pdf.swift (AppKit's SVG
@@ -70,14 +70,16 @@ for spec in "${ICONSET_SPECS[@]}"; do
 done
 iconutil -c icns "$UNINSTALLER_ICONSET" -o "$WORK_DIR/Uninstall-Yanagi.icns"
 
-echo "Rendering yanagi.tiff (menu bar Input menu, 1x + 2x of a 16pt icon)..."
-rasterize "$ICONS_DIR/src/badge.svg" "$WORK_DIR/badge-16.tiff" 16
-rasterize "$ICONS_DIR/src/badge.svg" "$WORK_DIR/badge-32.tiff" 32
-# mktiff.swift, not `tiffutil -cathidpicheck` — the latter concatenates
-# the two representations but doesn't tag the 2x one as HiDPI (both end
-# up at 72 dpi instead of the 2x rep reading 144 dpi), confirmed against
-# AinuIM.app's own Ainu.tiff (#35 follow-up).
-swift "$ICONS_DIR/mktiff.swift" "$WORK_DIR/yanagi.tiff" 16 "$WORK_DIR/badge-16.tiff" "$WORK_DIR/badge-32.tiff"
+# Raster sizes specify height. Preserve the SVG aspect ratio at both scales.
+render_tiff() {
+  local src="$ICONS_DIR/src/$1.svg"
+  rasterize "$src" "$WORK_DIR/$1-16.tiff" 16
+  rasterize "$src" "$WORK_DIR/$1-32.tiff" 32
+  # mktiff tags the 2x representation as 144 dpi (see #35).
+  swift "$ICONS_DIR/mktiff.swift" "$WORK_DIR/$2.tiff" 16 "$WORK_DIR/$1-16.tiff" "$WORK_DIR/$1-32.tiff"
+}
+render_tiff badge yanagi
+render_tiff kana yanagi-kana
 
 echo "Rendering Yanagi-template.pdf (TISIconLabels > CustomIcon — the glyph System Settings' Input Sources list itself uses, #30 follow-up)..."
 swift "$ICONS_DIR/svg2pdf.swift" "$ICONS_DIR/src/template-icon.svg" "$WORK_DIR/Yanagi-template.pdf" 32
@@ -86,6 +88,7 @@ swift "$ICONS_DIR/svg2pdf.swift" "$ICONS_DIR/src/template-icon.svg" "$WORK_DIR/Y
 mkdir -p "$DEST_DIR"
 cp "$WORK_DIR/Yanagi.icns" "$DEST_DIR/Yanagi.icns"
 cp "$WORK_DIR/Uninstall-Yanagi.icns" "$DEST_DIR/Uninstall-Yanagi.icns"
+cp "$WORK_DIR/yanagi-kana.tiff" "$DEST_DIR/yanagi-kana.tiff"
 cp "$WORK_DIR/yanagi.tiff" "$DEST_DIR/yanagi.tiff"
 cp "$WORK_DIR/Yanagi-template.pdf" "$DEST_DIR/Yanagi-template.pdf"
 
@@ -93,4 +96,5 @@ echo "Done:"
 echo "  $DEST_DIR/Yanagi.icns"
 echo "  $DEST_DIR/Uninstall-Yanagi.icns"
 echo "  $DEST_DIR/yanagi.tiff"
+echo "  $DEST_DIR/yanagi-kana.tiff"
 echo "  $DEST_DIR/Yanagi-template.pdf"
