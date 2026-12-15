@@ -1,7 +1,5 @@
 # yanagi
 
-[English](README.en.md)
-
 Yanagi は Apple Silicon Mac（macOS 15 以降）向けの日本語入力アプリです。入力した読みを dojou に送り、返ってきた変換候補を表示します。
 
 変換には dojou の Common Conversion API を使います。
