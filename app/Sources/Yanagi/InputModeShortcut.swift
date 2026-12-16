@@ -38,8 +38,13 @@ struct ModifierTap {
         guard event.type == .flagsChanged, let modifier = shortcut.modifier,
               Int(event.keyCode) == modifier.code else { return false }
 
-        if flags == modifier.flag && previous.isEmpty {
-            pending = (shortcut, event.timestamp)
+        if flags == modifier.flag {
+            if previous.isEmpty {
+                pending = (shortcut, event.timestamp)
+            } else if previous == flags, press?.shortcut == shortcut {
+                // Some clients deliver flagsChanged twice. Keep the original tap deadline.
+                pending = press
+            }
         } else if flags.isEmpty, let press, press.shortcut == shortcut {
             return (0..<0.3).contains(event.timestamp - press.start)
         }
