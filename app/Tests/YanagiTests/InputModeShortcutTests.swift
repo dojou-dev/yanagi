@@ -40,6 +40,32 @@ struct InputModeShortcutTests {
         }
     }
 
+    @Test func duplicateRightOptionEventsToggleOnceOnFirstRelease() throws {
+        var tap = ModifierTap()
+        let events = [
+            try event(61, .option, 0), try event(61, .option, 0.002),
+            try event(61, [], 0.18), try event(61, [], 0.181)
+        ]
+        let results = events.map { tap.handle($0, shortcut: .rightOption) }
+        #expect(results == [false, false, true, false])
+    }
+
+    @Test func duplicatePressDoesNotRestartTimerOrRestoreCancelledTap() throws {
+        let down = try event(61, .option, 0)
+        let duplicate = try event(61, .option, 0.004)
+        for sequence in [
+            [down, duplicate, try event(61, [], 0.302)],
+            [down, try event(0, .option, 0.002, type: .keyDown), duplicate, try event(61, [], 0.18)],
+            [down, try event(58, .option, 0.002), duplicate, try event(61, [], 0.18)]
+        ] {
+            var tap = ModifierTap()
+            for event in sequence {
+                let toggled = tap.handle(event, shortcut: .rightOption)
+                #expect(!toggled)
+            }
+        }
+    }
+
     @Test func ignoresHoldsAndChords() throws {
         let down = try event(60, .shift, 0)
         let up = try event(60, [], 0.2)
