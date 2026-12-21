@@ -14,6 +14,7 @@ final class YanagiSettings: ObservableObject {
     static let shared = YanagiSettings()
 
     private enum Keys {
+        static let spaceOnModeSwitch = "YanagiSpaceOnModeSwitch"
         static let inputModeShortcut = "YanagiInputModeShortcut"
         static let maximumVisibleRows = "YanagiMaximumVisibleRows"
         static let candidateFontSize = "YanagiCandidateFontSize"
@@ -46,8 +47,13 @@ final class YanagiSettings: ObservableObject {
         didSet { defaults.set(inputModeShortcut.rawValue, forKey: Keys.inputModeShortcut) }
     }
 
+    @Published var spaceOnModeSwitch: Bool {
+        didSet { defaults.set(spaceOnModeSwitch, forKey: Keys.spaceOnModeSwitch) }
+    }
+
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
+        spaceOnModeSwitch = defaults.bool(forKey: Keys.spaceOnModeSwitch)
         inputModeShortcut = defaults.string(forKey: Keys.inputModeShortcut)
             .flatMap(InputModeShortcut.init(rawValue:)) ?? .shiftSpace
         let rows = defaults.object(forKey: Keys.maximumVisibleRows) as? Int ?? 10
