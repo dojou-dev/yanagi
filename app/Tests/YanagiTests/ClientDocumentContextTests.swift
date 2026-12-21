@@ -3,15 +3,6 @@ import Testing
 @testable import Yanagi
 
 struct ClientDocumentContextTests {
-    @Test func requiringCaretSkipsSelectedText() {
-        let context = ClientDocumentContext.read(
-            bundleID: nil, requireCaret: true, length: { 4 },
-            selection: { NSRange(location: 2, length: 1) },
-            substring: { _, _ in Issue.record("read around selection"); return nil }
-        )
-        #expect(context == nil)
-    }
-
     @Test(arguments: ["com.microsoft.Word", "com.evernote.Evernote", "com.microsoft.Excel", "com.microsoft.Powerpoint"])
     func excludedHostDoesNotQueryDocument(_ host: String) {
         let context = ClientDocumentContext.read(

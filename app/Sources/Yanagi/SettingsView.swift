@@ -28,17 +28,11 @@ struct SettingsView: View {
             }
 
             Section("Typing") {
-                Picker("Switch Japanese / English", selection: $settings.inputModeShortcut) {
+                Picker("Switch between Japanese and English", selection: $settings.inputModeShortcut) {
                     ForEach(InputModeShortcut.allCases, id: \.self) { shortcut in
                         Text(shortcut.label).tag(shortcut)
                     }
                 }
-                if settings.inputModeShortcut != .shiftSpace {
-                    Text("Tap the key by itself to switch languages.")
-                        .foregroundStyle(.secondary)
-                }
-                Toggle("Automatically insert spaces between Japanese and English",
-                       isOn: $settings.spaceOnModeSwitch)
             }
 
             Section("Emoji") {
