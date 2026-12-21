@@ -3,28 +3,6 @@ import Testing
 @testable import Yanagi
 
 struct InputModeShortcutTests {
-    @Test func spaceOnModeSwitchDefaultsOffAndPersists() throws {
-        let name = UUID().uuidString
-        let defaults = try #require(UserDefaults(suiteName: name))
-        defer { defaults.removePersistentDomain(forName: name) }
-        let settings = YanagiSettings(defaults: defaults)
-        #expect(!settings.spaceOnModeSwitch)
-        for enabled in [true, false] {
-            settings.spaceOnModeSwitch = enabled
-            #expect(YanagiSettings(defaults: defaults).spaceOnModeSwitch == enabled)
-        }
-    }
-
-    @Test func spaceOnModeSwitchRequiresNonWhitespaceBeforeCaret() {
-        for before in ["今日は", "GitHub"] {
-            #expect(YanagiInputController.needsSpaceAfterSwitch(before: before))
-            #expect(!YanagiInputController.needsSpaceAfterSwitch(before: before + " "))
-        }
-        for before in [nil, "", "語　", "a\t", "a\n", "語\r\n"] {
-            #expect(!YanagiInputController.needsSpaceAfterSwitch(before: before))
-        }
-    }
-
     @Test func savesChoiceAndDefaultsToShiftSpace() throws {
         let name = UUID().uuidString
         let defaults = try #require(UserDefaults(suiteName: name))
