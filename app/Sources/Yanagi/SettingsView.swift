@@ -37,6 +37,8 @@ struct SettingsView: View {
                     Text("Tap the key by itself to switch languages.")
                         .foregroundStyle(.secondary)
                 }
+                Toggle("Automatically insert spaces between Japanese and English",
+                       isOn: $settings.spaceOnModeSwitch)
             }
 
             Section("Emoji") {

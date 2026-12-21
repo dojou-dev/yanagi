@@ -143,9 +143,10 @@ final class YanagiInputController: IMKInputController {
         }
     }
 
-    private func context(_ client: IMKTextInput) -> Dojou_Ime_V1_SurroundingText? {
+    private func context(_ client: IMKTextInput, requireCaret: Bool = false) -> Dojou_Ime_V1_SurroundingText? {
         ClientDocumentContext.read(
-            bundleID: client.bundleIdentifier(), length: client.length, selection: client.selectedRange,
+            bundleID: client.bundleIdentifier(), requireCaret: requireCaret,
+            length: client.length, selection: client.selectedRange,
             substring: { client.string(from: $0, actualRange: $1) }
         )
     }
@@ -154,13 +155,22 @@ final class YanagiInputController: IMKInputController {
         if english != nil {
             commitEnglish(client)
             english = nil
-            return
+        } else {
+            if display.hasPreedit {
+                flush(client: client)
+                guard sessionID != nil, !display.hasPreedit else { return }
+            }
+            english = EnglishInput()
         }
-        if display.hasPreedit {
-            flush(client: client)
-            guard sessionID != nil, !display.hasPreedit else { return }
+
+        if YanagiSettings.shared.spaceOnModeSwitch,
+           Self.needsSpaceAfterSwitch(before: context(client, requireCaret: true)?.before) {
+            insert(" ", client: client)
         }
-        english = EnglishInput()
+    }
+
+    static func needsSpaceAfterSwitch(before: String?) -> Bool {
+        before?.last?.isWhitespace == false
     }
 
     private func handleEnglish(_ key: Dojou_Ime_V1_KeyEvent?, client: IMKTextInput) -> Bool {

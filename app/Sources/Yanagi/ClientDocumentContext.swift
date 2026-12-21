@@ -11,6 +11,7 @@ enum ClientDocumentContext {
 
     static func read(
         bundleID: String?,
+        requireCaret: Bool = false,
         length: () -> Int,
         selection: () -> NSRange,
         substring: (NSRange, NSRangePointer) -> String?
@@ -23,6 +24,9 @@ enum ClientDocumentContext {
         let selected = selection()
         guard (0...count).contains(selected.location),
               (0...(count - selected.location)).contains(selected.length) else { return nil }
+
+        // Inserting a space over a selection would delete the selected text.
+        if requireCaret && selected.length != 0 { return nil }
 
         let left = selected.location
         let right = NSMaxRange(selected)
